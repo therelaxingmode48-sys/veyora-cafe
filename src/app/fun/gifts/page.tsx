@@ -1,0 +1,16 @@
+import Link from "next/link"; import { redirect } from "next/navigation"; import { createClient } from "@/lib/supabase/server"; import Shell from "@/components/Shell"; import { sendGift } from "../actions";
+const K: [string, string, string][] = [["coffee", "☕", "Coffee"], ["cake", "🍰", "Cake"], ["rose", "🌹", "Rose"], ["star", "⭐", "Star"], ["gift", "🎁", "Surprise"], ["letter", "💌", "Letter"]];
+export default async function Gifts({ searchParams }: { searchParams: Promise<{ error?: string; notice?: string }> }) {
+  const q = await searchParams; const sb = await createClient(); const { data: { user } } = await sb.auth.getUser(); if (!user) redirect("/login");
+  const { data: me } = await sb.from("profiles").select("display_name,username,avatar_id").eq("id", user.id).single(); if (!me) redirect("/login");
+  const { data: fs } = await sb.from("friendships").select("requester_id,addressee_id").eq("status", "accepted"); const ids = (fs ?? []).map(f => (f.requester_id === user.id ? f.addressee_id : f.requester_id));
+  const { data: fr } = ids.length ? await sb.from("profiles").select("id,username").in("id", ids) : { data: [] as { id: string; username: string }[] };
+  const { data: got } = await sb.from("gifts").select("id,kind,message,created_at,profiles!gifts_from_id_fkey(username)").eq("to_id", user.id).order("created_at", { ascending: false }).limit(20);
+  return (<Shell profile={me} active="Fun"><header className="glass p-6 sm:p-8"><Link href="/fun" className="text-sm underline">← Fun</Link><h1 className="h-display mt-2 text-4xl">Gifts</h1><p className="text-sm text-mocha">Free digital treats for friends. Up to 5 a day. (Premium gifts come with the marketplace.)</p></header>
+    {q.error && <p role="alert" className="mt-3 rounded-2xl bg-red-100 p-3 text-sm text-red-800">{q.error}</p>}{q.notice && <p className="mt-3 rounded-2xl bg-sage/20 p-3 text-sm">{q.notice}</p>}
+    {fr?.length ? <form action={sendGift} className="glass mt-4 space-y-3 p-5"><select name="to" className="input">{fr.map(f => <option key={f.id} value={f.id}>{f.username}</option>)}</select>
+      <div className="flex flex-wrap gap-2">{K.map(([k, e, l], i) => <label key={k}><input type="radio" name="kind" value={k} defaultChecked={i === 0} className="peer sr-only" /><span className="glass block px-4 py-3 text-center peer-checked:border-caramel peer-checked:bg-latte"><span className="text-2xl">{e}</span><br /><span className="text-xs">{l}</span></span></label>)}</div>
+      <input name="message" className="input" maxLength={80} placeholder="Short note (optional)" /><button className="btn">Send gift</button></form> : <p className="glass mt-4 p-6 text-center text-mocha">Add friends first, then you can send them gifts.</p>}
+    <h2 className="h-display mt-8 text-2xl">Received</h2><ul className="mt-3 space-y-2">{got?.map(g => <li key={g.id} className="glass flex items-center gap-3 p-4"><span className="text-3xl">{K.find(k => k[0] === g.kind)?.[1]}</span><div className="min-w-0 flex-1"><p className="text-sm">from <b>@{(g.profiles as unknown as { username: string } | null)?.username}</b></p>{g.message && <p className="break-words text-sm text-mocha">{g.message}</p>}</div></li>)}
+      {!got?.length && <li className="glass p-6 text-center text-mocha">No gifts yet.</li>}</ul></Shell>);
+}

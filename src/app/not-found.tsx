@@ -1,0 +1,2 @@
+import Link from "next/link"; import Cup from "@/components/Cup";
+export default function NotFound() { return <main className="grid min-h-screen place-items-center p-6 text-center"><div><div className="mx-auto w-44 animate-float"><Cup /></div><h1 className="h-display mt-4 text-5xl">This table is empty</h1><p className="mt-2 text-mocha">We could not find that page.</p><Link href="/" className="btn mt-6">Back to the cafe</Link></div></main>; }

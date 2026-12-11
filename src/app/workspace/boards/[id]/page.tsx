@@ -1,0 +1,13 @@
+import Link from "next/link"; import Shell from "@/components/Shell"; import { loadItem } from "@/lib/workspace"; import { boardAdd, boardMove, boardDelete, deleteItem } from "../../actions";
+const COLS = ["To do", "Doing", "Done"]; type Card = { id: string; title: string; col: number };
+export default async function Board({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ error?: string }> }) {
+  const { id } = await params; const { error } = await searchParams; const { me, item } = await loadItem(id, "board"); const cards: Card[] = item.data.cards ?? [];
+  const Btn = ({ c, dir, l }: { c: Card; dir: number; l: string }) => <form action={boardMove}><input type="hidden" name="id" value={id} /><input type="hidden" name="card" value={c.id} /><input type="hidden" name="dir" value={dir} /><button aria-label={dir < 0 ? "Move left" : "Move right"} className="rounded-full px-2 text-sm hover:bg-latte">{l}</button></form>;
+  return (<Shell profile={me} active="Work"><header className="glass flex flex-wrap items-center justify-between gap-3 p-6"><div><Link href={item.room_id ? `/workspace?room=${item.room_id}` : "/workspace"} className="text-sm underline">← Workspace</Link><h1 className="h-display mt-1 text-3xl">{item.title}</h1></div>
+    <form action={deleteItem}><input type="hidden" name="id" value={id} /><button className="btn-ghost">Delete board</button></form></header>
+    {error && <p role="alert" className="mt-3 rounded-2xl bg-red-100 p-3 text-sm text-red-800">{error}</p>}
+    <form action={boardAdd} className="glass mt-4 flex flex-wrap gap-2 p-3"><input type="hidden" name="id" value={id} /><input className="input min-w-0 flex-1" name="title" placeholder="New card…" maxLength={120} required /><select name="col" className="input !w-auto">{COLS.map((c, i) => <option key={c} value={i}>{c}</option>)}</select><button className="btn">Add</button></form>
+    <div className="mt-4 grid gap-4 md:grid-cols-3">{COLS.map((name, ci) => <section key={name} className="rounded-3xl bg-latte/70 p-4"><h2 className="h-display text-xl">{name} · {cards.filter(c => c.col === ci).length}</h2>
+      <ul className="mt-3 space-y-2">{cards.filter(c => c.col === ci).map(c => <li key={c.id} className="glass p-3"><p className="break-words text-sm">{c.title}</p><div className="mt-2 flex items-center justify-between">
+        <div className="flex">{ci > 0 && <Btn c={c} dir={-1} l="←" />}{ci < 2 && <Btn c={c} dir={1} l="→" />}</div><form action={boardDelete}><input type="hidden" name="id" value={id} /><input type="hidden" name="card" value={c.id} /><button className="text-xs underline">Delete</button></form></div></li>)}</ul></section>)}</div></Shell>);
+}

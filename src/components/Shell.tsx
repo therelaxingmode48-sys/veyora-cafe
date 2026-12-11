@@ -1,0 +1,15 @@
+import Link from "next/link"; import { signOut } from "@/app/actions"; import { createClient } from "@/lib/supabase/server"; import Heartbeat from "./Heartbeat"; import Icon from "./Icon";
+const ICON: Record<string, string> = { Home: "home", Cafe: "cup", Friends: "users", Rooms: "door", AI: "spark", Work: "board", Fun: "game", Shop: "bag", Billing: "credit", Settings: "gear", Mod: "shield", Admin: "shield" };
+export default async function Shell({ profile, active, children }: { profile: { display_name: string; username: string; avatar_id: string | null }; active: string; children: React.ReactNode }) {
+  const sb = await createClient(); const { data: mod } = await sb.rpc("is_mod"); const { data: adm } = await sb.rpc("is_admin");
+  const NAV: [string, string][] = [["Home", "/dashboard"], ["Cafe", "/cafe"], ["Friends", "/friends"], ["Rooms", "/rooms"], ["AI", "/agents"], ["Work", "/workspace"], ["Fun", "/fun"], ["Shop", "/market"], ["Billing", "/billing"], ["Settings", "/settings"], ...(mod ? [["Mod", "/mod"] as [string, string]] : []), ...(adm ? [["Admin", "/admin"] as [string, string]] : [])];
+  return (<div className="mx-auto flex min-h-screen max-w-7xl gap-6 p-3 pb-28 lg:p-6"><Heartbeat />
+    <aside className="glass sticky top-6 hidden h-[calc(100vh-3rem)] w-64 shrink-0 flex-col p-5 lg:flex">
+      <Link href="/" className="flex items-center gap-3"><span className="grid h-10 w-10 place-items-center rounded-2xl bg-coffee text-cream shadow-lg"><Icon n="cup" /></span><span className="h-display text-xl leading-none">Veyora<br /><span className="text-caramel">Cafe</span></span></Link>
+      <nav className="mt-7 flex flex-1 flex-col gap-0.5 overflow-y-auto pr-1">{NAV.map(([n, h]) => <Link key={n} href={h} className={`group flex items-center gap-3 rounded-2xl px-3.5 py-2.5 text-sm transition ${active === n ? "bg-coffee text-cream shadow-lg shadow-coffee/30" : "text-coffee/80 hover:bg-white/70"}`}>
+        <Icon n={ICON[n]} className={`h-[18px] w-[18px] transition group-hover:scale-110 ${active === n ? "text-[#E8B56A]" : "text-caramel"}`} />{n}{active === n && <i className="ml-auto h-1.5 w-1.5 rounded-full bg-[#E8B56A]" />}</Link>)}</nav>
+      <div className="mt-3 flex items-center gap-3 rounded-2xl bg-white/60 p-3"><img src={`/avatars/${profile.avatar_id ?? "latte"}.svg`} alt="" className="h-10 w-10 rounded-full bg-latte ring-2 ring-white" />
+        <div className="min-w-0 flex-1 text-sm"><p className="truncate font-medium">{profile.display_name}</p><p className="truncate text-xs opacity-60">@{profile.username}</p></div><form action={signOut}><button className="text-xs underline opacity-70 hover:opacity-100">Out</button></form></div></aside>
+    <main className="min-w-0 flex-1 animate-rise">{children}</main>
+    <nav className="glass fixed inset-x-3 bottom-3 z-40 flex gap-1 overflow-x-auto p-1.5 shadow-lift lg:hidden">{NAV.map(([n, h]) => <Link key={n} href={h} className={`flex min-w-[58px] flex-1 flex-col items-center gap-0.5 rounded-2xl px-2 py-2 text-[10px] ${active === n ? "bg-coffee text-cream" : "text-coffee/80"}`}><Icon n={ICON[n]} className="h-[18px] w-[18px]" />{n}</Link>)}</nav></div>);
+}
