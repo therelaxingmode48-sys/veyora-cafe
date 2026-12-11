@@ -1,5 +1,5 @@
 import Link from "next/link"; import { redirect } from "next/navigation"; import { createClient } from "@/lib/supabase/server"; import Shell from "@/components/Shell"; import { createRoom } from "../actions";
-export const THEMES: Record<string, string> = { cozy: "from-latte to-beige", library: "from-[#d9cdb8] to-[#b9a98a]", garden: "from-[#dfe8cf] to-[#b8c9a0]", midnight: "from-[#3a2f4a] to-[#1f1a2b] text-cream" };
+const THEMES: Record<string, string> = { cozy: "from-latte to-beige", library: "from-[#d9cdb8] to-[#b9a98a]", garden: "from-[#dfe8cf] to-[#b8c9a0]", midnight: "from-[#3a2f4a] to-[#1f1a2b] text-cream" };
 export default async function Rooms({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
   const { error } = await searchParams; const sb = await createClient(); const { data: { user } } = await sb.auth.getUser(); if (!user) redirect("/login");
   const { data: me } = await sb.from("profiles").select("display_name,username,avatar_id").eq("id", user.id).single(); if (!me) redirect("/login");
